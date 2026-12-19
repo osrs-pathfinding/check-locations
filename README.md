@@ -44,8 +44,9 @@ Each location gets one of three results:
   tile in this case.
 - **unreachable**: neither.
 
-The action writes a report to the job summary listing every tile that is not
-reachable. It also has three outputs: `report` (path to the Markdown report),
+The action writes a report to the job summary with a count of each result and
+a list of the tiles that fail the check: unreachable tiles, plus blocked ones
+when `fail-on` is `blocked`. It also has three outputs: `report` (path to the Markdown report),
 `results` (path to a tab-separated file with every location's result) and
 `shortest-path-ref` (the version checked).
 

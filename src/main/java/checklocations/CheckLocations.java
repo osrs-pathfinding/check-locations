@@ -221,13 +221,15 @@ public final class CheckLocations
 		out.append("- Blocked, next to a reachable tile: ").append(blocked)
 			.append(failOn.equals("blocked") ? " (fails the check)" : " (allowed)").append('\n');
 		out.append("- Unreachable: ").append(unreachable).append("\n\n");
-		if (blocked + unreachable > 0)
+		// List only the tiles that fail the check; allowed blocked tiles are in the results file
+		boolean listBlocked = failOn.equals("blocked");
+		if (unreachable > 0 || (listBlocked && blocked > 0))
 		{
 			out.append("| Status | Tile | Label | Line |\n");
 			out.append("| --- | --- | --- | --- |\n");
 			for (Location location : locations)
 			{
-				if (location.status != Status.REACHABLE)
+				if (location.status == Status.UNREACHABLE || (listBlocked && location.status == Status.BLOCKED))
 				{
 					out.append("| ").append(location.status.name().toLowerCase())
 						.append(" | `").append(location.tile())
