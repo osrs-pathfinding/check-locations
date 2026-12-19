@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  # Run daily, so changes in Shortest Path that break the checker show up here first.
+  schedule:
+    - cron: '0 6 * * *'
+
+jobs:
+  check:
+    name: Shortest Path ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: latest release
+            ref: ''
+          - name: master
+            ref: master
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run the action on the sample file
+        id: check
+        uses: ./
+        continue-on-error: true
+        with:
+          locations: test/sample-locations.txt
+          shortest-path-ref: ${{ matrix.ref }}
+
+      - name: Compare with the expected results
+        shell: bash
+        run: |
+          # The sample has unreachable tiles, so the action must fail.
+          test "${{ steps.check.outcome }}" = failure
+          diff -u test/expected-results.tsv "${{ steps.check.outputs.results }}"

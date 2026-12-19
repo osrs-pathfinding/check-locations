@@ -1,0 +1,84 @@
+name: Check locations with Shortest Path
+description: Check that tiles can be reached in the Shortest Path plugin's world, with everything unlocked.
+
+inputs:
+  locations:
+    description: "File with one location per line: 'x y plane', then optionally a tab and a label. '#' starts a comment."
+    required: true
+  shortest-path-ref:
+    description: Tag, branch or commit of Skretzo/shortest-path to check against. Defaults to the latest release.
+    required: false
+    default: ''
+  fail-on:
+    description: "'unreachable' fails only on tiles that cannot be reached. 'blocked' also fails on blocked tiles next to a reachable one."
+    required: false
+    default: unreachable
+
+outputs:
+  shortest-path-ref:
+    description: The Shortest Path tag, branch or commit that was checked.
+    value: ${{ steps.ref.outputs.ref }}
+  report:
+    description: Path to the Markdown report.
+    value: ${{ steps.check.outputs.report }}
+  results:
+    description: "Path to the results file: status, tile and label for every location, tab separated."
+    value: ${{ steps.check.outputs.results }}
+
+runs:
+  using: composite
+  steps:
+    - name: Find Shortest Path version
+      id: ref
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REF: ${{ inputs.shortest-path-ref }}
+      run: |
+        if [ -z "$REF" ]; then
+          REF=$(gh release view -R Skretzo/shortest-path --json tagName -q .tagName)
+        fi
+        echo "ref=$REF" >> "$GITHUB_OUTPUT"
+
+    - name: Check out Shortest Path
+      shell: bash
+      env:
+        REF: ${{ steps.ref.outputs.ref }}
+      run: |
+        dir="$RUNNER_TEMP/shortest-path"
+        rm -rf "$dir"
+        git init -q "$dir"
+        git -C "$dir" fetch -q --depth 1 https://github.com/Skretzo/shortest-path.git "$REF"
+        git -C "$dir" checkout -q FETCH_HEAD
+
+    - name: Set up Java
+      uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '11'
+
+    - name: Build checker
+      shell: bash
+      run: '"$GITHUB_ACTION_PATH/gradlew" -p "$GITHUB_ACTION_PATH" -q -PshortestPathDir="$RUNNER_TEMP/shortest-path" installDist'
+
+    - name: Check locations
+      id: check
+      shell: bash
+      env:
+        LOCATIONS: ${{ inputs.locations }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        REF: ${{ steps.ref.outputs.ref }}
+      run: |
+        report="$RUNNER_TEMP/check-locations-report.md"
+        results="$RUNNER_TEMP/check-locations-results.tsv"
+        echo "report=$report" >> "$GITHUB_OUTPUT"
+        echo "results=$results" >> "$GITHUB_OUTPUT"
+        set +e
+        "$GITHUB_ACTION_PATH/build/install/check-locations/bin/check-locations" \
+          --locations "$LOCATIONS" --fail-on "$FAIL_ON" --ref "$REF" \
+          --report "$report" --results "$results"
+        status=$?
+        if [ -f "$report" ]; then
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
+        fi
+        exit $status

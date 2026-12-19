@@ -1,0 +1,13 @@
+rootProject.name = 'check-locations'
+
+// Build against a Shortest Path checkout, so the checker uses its own classes and data.
+def shortestPathDir = file(providers.gradleProperty('shortestPathDir').orElse('shortest-path').get())
+if (!new File(shortestPathDir, 'build.gradle').isFile()) {
+    throw new GradleException("No Shortest Path checkout at ${shortestPathDir}. Pass -PshortestPathDir=<path>.")
+}
+
+includeBuild(shortestPathDir) {
+    dependencySubstitution {
+        substitute module('shortestpath:shortest-path') using project(':')
+    }
+}

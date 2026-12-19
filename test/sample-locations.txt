@@ -1,0 +1,7 @@
+# Sample locations for this repo's own CI. Expected results are in expected-results.tsv.
+3222 3218 0	Lumbridge
+3305 3120 0	Shantay Pass
+3039 4834 0	Centre of the Abyss
+2689 3550 0	Falo the Bard
+2979 3340 1	Ambassador Spanfipple
+2222 3331 0	Prifddinas overworld

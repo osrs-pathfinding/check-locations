@@ -1,0 +1,29 @@
+plugins {
+    id 'application'
+}
+
+repositories {
+    maven {
+        url = 'https://repo.runelite.net'
+        content {
+            includeGroupByRegex("net\\.runelite.*")
+        }
+    }
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'shortestpath:shortest-path'
+    // Shortest Path only has RuneLite at compile time; the checker needs it to run.
+    implementation 'net.runelite:client:latest.release'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release.set(11)
+}
+
+application {
+    mainClass = 'checklocations.CheckLocations'
+    applicationDefaultJvmArgs = ['-Xmx2g']
+}
